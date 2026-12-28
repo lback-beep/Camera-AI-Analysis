@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>AI人車犯罪風險與異常偵測分析系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Instrument+Sans:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora palette */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic & Focus */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Fonts (Non-Latin TC listed cleanly) */
+      --font-headline: 'Noto Sans TC', 'Instrument Sans', sans-serif;
+      --font-body: 'Noto Sans TC', 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', 'Noto Sans TC', monospace;
+
+      /* Type Scale (Dashboard) */
+      --display-size: clamp(1.65rem, 1.3rem + 1.1vw, 2.2rem);
+      --headline-size: clamp(1.2rem, 1.05rem + 0.45vw, 1.45rem);
+      --subhead-size: clamp(1.02rem, 0.96rem + 0.2vw, 1.15rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.12vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.04em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 15%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 15%, transparent);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1380px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Top Attribution & Header */
+    .site-header {
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .credit-line {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+      margin: 0;
+      font-weight: 500;
+    }
+    .header-main {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+    .page-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .page-subtitle {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 68ch;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover { background-color: var(--surface-container-high); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background-color: color-mix(in srgb, var(--primary) 85%, var(--on-surface));
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    .btn-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Panels & KPI Tiles */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-card.is-alert {
+      border-color: color-mix(in srgb, var(--error) 45%, var(--outline-variant));
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      letter-spacing: 0;
+      font-weight: 500;
+    }
+    .mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-value {
+      font-family: var(--font-label);
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .metric-delta.is-high { color: var(--error); }
+    .metric-delta.is-warn { color: var(--warning); }
+    .metric-delta.is-good { color: var(--tertiary); }
+    .metric-delta.is-cyan { color: var(--primary); }
+
+    /* Section Headings */
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+    .section-desc {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Two-column asymmetric grids */
+    .split-grid-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-grid-6-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-grid-4-8 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Charts */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      height: 320px;
+    }
+    .chart-box-tall {
+      position: relative;
+      width: 100%;
+      min-height: 340px;
+      height: 350px;
+    }
+
+    /* Chips / Badges */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .chip-high {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .chip-mid {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .chip-low {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+    .chip-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .chip-coral {
+      background: var(--coral-tint);
+      color: var(--data-4);
+      border-color: color-mix(in srgb, var(--data-4) 35%, transparent);
+    }
+    .chip-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border-color: var(--outline-variant);
+    }
+
+    /* Inputs & Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 130px;
+      flex: 1 1 140px;
+    }
+    .field label {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .input, .select {
+      min-height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+      font-size: 0.875rem;
+      width: 100%;
+    }
+    .select { padding-right: var(--space-lg); }
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    /* Tables */
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 520px;
+      overflow-y: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline-strong);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: var(--primary); }
+    thead th.num, tbody td.num { text-align: right; }
+    tbody td {
+      padding: 0.55rem var(--space-sm);
+      border-bottom: var(--hairline);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tbody tr:hover { background-color: var(--surface-container); }
+    tbody tr.is-selected {
+      background-color: var(--primary-container);
+    }
+
+    /* Factor bars & list items */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .anomaly-item {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .anomaly-item:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .anomaly-item.is-selected {
+      border-color: var(--primary);
+      background: var(--primary-container);
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* SVG Spatial Schematic */
+    .schematic-wrap {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .schematic-svg {
+      width: 100%;
+      height: 290px;
+      display: block;
+    }
+
+    /* Detail Inspector Drawer / Card */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: var(--space-sm);
+    }
+    .kv-box {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+    }
+    .kv-box .k {
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      margin-bottom: 2px;
+    }
+    .kv-box .v {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+      flex: 1;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .inline-toast {
+      font-size: 0.8125rem;
+      color: var(--tertiary);
+      min-height: 1.2em;
+    }
+
+    .sub-tabs {
+      display: flex;
+      gap: var(--space-xs);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 980px) {
+      .split-grid-7-5, .split-grid-6-6, .split-grid-4-8 {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .panel { padding: var(--space-md); }
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .field { min-width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header with mandatory attribution -->
+    <header class="site-header">
+      <p class="credit-line">黃富源教授規劃，劉祥得執行</p>
+      <div class="header-main">
+        <div>
+          <h1 class="page-title">AI人車犯罪風險與異常偵測分析系統</h1>
+          <p class="page-subtitle">整合監督式風險關鍵因子建模、非監督式多維異常偵測、重點重複人車對象追蹤與同車號跨車種異常研判（資料來源：AI偵測人型車號模擬資料_100筆.csv）</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-sm" id="btn-export-csv" onclick="exportAnalysisCsv()">匯出高風險研判清單 (CSV)</button>
+          <button type="button" class="btn btn-sm" id="btn-reset-state" onclick="handleResetState(this)">重置標記與篩選</button>
+        </div>
+      </div>
+      <div class="inline-toast" id="status-banner" aria-live="polite"></div>
+    </header>
+
+    <!-- Section 1: KPI Hierarchy -->
+    <section aria-label="核心風險摘要指標">
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- Section 2: Supervised Risk Prediction Key Factors & Interactive Simulator -->
+    <section class="panel" aria-labelledby="sec-supervised">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-supervised">一、監督式風險預測關鍵因子分析（OLS 多變項迴歸建模）</h2>
+          <p class="section-desc">以 100 筆實測資料訓練多變項線性迴歸預測「風險分數」，量化各行為、場域、照明、時段與停留時間的獨立風險增量（Δ分數）。</p>
+        </div>
+        <div class="item-meta">
+          <span class="chip chip-cyan" id="model-r2-chip">R² = --</span>
+          <span class="chip chip-neutral" id="model-mae-chip">MAE = --</span>
+        </div>
+      </div>
+
+      <div class="split-grid-7-5">
+        <div class="well">
+          <div class="section-header" style="margin-bottom: var(--space-sm);">
+            <span class="data-label">關鍵預測因子影響權重（相對於正常通行基準之風險增減 Δ）</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="chart-factors" aria-label="監督式風險預測關鍵因子權重圖"></canvas>
+          </div>
+        </div>
+
+        <div class="well" style="display:flex; flex-direction:column; gap:var(--space-md);">
+          <div class="section-header">
+            <span class="data-label">互動式風險預測模擬與因子拆解器</span>
+            <button type="button" class="btn btn-sm" onclick="loadEventIntoSimulator(selectedEventId)">帶入目前選取事件</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="field">
+              <label for="sim-behavior">偵測行為</label>
+              <select id="sim-behavior" class="select" onchange="updateSimulator()">
+                <option value="低速繞行">低速繞行</option>
+                <option value="反覆徘徊">反覆徘徊</option>
+                <option value="人車短暫交接">人車短暫交接</option>
+                <option value="夜間長時間停留">夜間長時間停留</option>
+                <option value="逆向行駛">逆向行駛</option>
+                <option value="違規臨停">違規臨停</option>
+                <option value="正常通行">正常通行</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sim-zone">場域類型</label>
+              <select id="sim-zone" class="select" onchange="updateSimulator()">
+                <option value="低照明死角">低照明死角 (CAM-05)</option>
+                <option value="路口主幹道">路口主幹道 (CAM-01)</option>
+                <option value="聯外幹道">聯外幹道 (CAM-02)</option>
+                <option value="商圈走廊">商圈走廊 (CAM-03)</option>
+                <option value="校園周邊">校園周邊 (CAM-04)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field">
+              <label for="sim-lighting">照明狀態</label>
+              <select id="sim-lighting" class="select" onchange="updateSimulator()">
+                <option value="低照度(昏暗)">低照度(昏暗)</option>
+                <option value="中度照明">中度照明</option>
+                <option value="良好">良好</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sim-hour">時段 (時: 0–23)</label>
+              <div class="range-wrap">
+                <input type="range" id="sim-hour" min="0" max="23" value="22" oninput="syncSimHourFromSlider(this.value)">
+                <input type="number" id="sim-hour-num" class="input" min="0" max="23" value="22" style="width:72px; min-height:38px;" oninput="syncSimHourFromNumber(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field">
+              <label for="sim-dwell">停留秒數 (6–895 秒)</label>
+              <div class="range-wrap">
+                <input type="range" id="sim-dwell" min="6" max="895" value="240" oninput="syncSimDwellFromSlider(this.value)">
+                <input type="number" id="sim-dwell-num" class="input" min="6" max="895" value="240" style="width:82px; min-height:38px;" oninput="syncSimDwellFromNumber(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top: var(--hairline); padding-top: var(--space-sm); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+            <div>
+              <div class="data-label">模型預測風險分數</div>
+              <div class="metric-value" id="sim-pred-score">--</div>
+            </div>
+            <div id="sim-pred-badge"></div>
+          </div>
+          <div id="sim-breakdown" class="list-stack" style="gap:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Unsupervised Anomaly Detection -->
+    <section class="panel" aria-labelledby="sec-unsupervised">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-unsupervised">二、非監督式多維異常偵測事件</h2>
+          <p class="section-desc">結合多維特徵 Z-Score 距離、時空行為稀有度、晝夜邏輯矛盾（如日間觸發「夜間長時間停留」）與低信心風險落差，主動標示偏離常態之可疑事件。</p>
+        </div>
+        <div class="sub-tabs" role="group" aria-label="異常類型篩選">
+          <button type="button" class="btn btn-sm btn-active" id="anom-tab-all" onclick="setAnomalyViewFilter('all')">全部高異常事件</button>
+          <button type="button" class="btn btn-sm" id="anom-tab-logic" onclick="setAnomalyViewFilter('logic')">晝夜 / 時空邏輯衝突</button>
+          <button type="button" class="btn btn-sm" id="anom-tab-lowconf" onclick="setAnomalyViewFilter('lowconf')">低信心高風險</button>
+        </div>
+      </div>
+
+      <div class="split-grid-7-5">
+        <div class="well">
+          <div class="section-header" style="margin-bottom: var(--space-sm);">
+            <span class="data-label">非監督式異常指數 vs 監督式風險分數（點擊圓點檢視事件）</span>
+          </div>
+          <div class="chart-box-tall">
+            <canvas id="chart-anomaly" aria-label="非監督式異常偵測散佈圖"></canvas>
+          </div>
+        </div>
+
+        <div class="well" style="display:flex; flex-direction:column; gap:var(--space-sm);">
+          <div class="section-header">
+            <span class="data-label">非監督式異常偵測排行清單</span>
+            <span class="data-label" id="anom-count-label">-- 筆</span>
+          </div>
+          <div id="anomaly-list" class="list-stack" style="max-height: 350px; overflow-y: auto; padding-right: 4px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Cross-Vehicle LPR Anomaly & Recurring High-Risk Persons/Vehicles -->
+    <section class="split-grid-6-6" aria-label="重點人車與跨車種異常研判">
+      <!-- Cross-Vehicle-Type LPR Anomalies -->
+      <div class="panel">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">三、同車號跨車種異常矩陣（疑似偽造 / AB車 / LPR誤判）</h2>
+            <p class="section-desc">偵測同一車號 (LPR) 在不同時空出現 ≥ 2 種截然不同車種之異常對象，依跨車種數與風險排序。</p>
+          </div>
+        </div>
+        <div id="cross-plate-list" class="list-stack" style="max-height: 440px; overflow-y: auto; padding-right: 4px;"></div>
+      </div>
+
+      <!-- Recurring High-Risk Targets -->
+      <div class="panel">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">四、高風險與重複出現重點人車對象</h2>
+            <p class="section-desc">彙整重複出沒之人型 ID（含跨衣著變化）與重點車號，支援研判標記列管。</p>
+          </div>
+          <div class="sub-tabs" role="group" aria-label="對象切換">
+            <button type="button" class="btn btn-sm btn-active" id="target-tab-person" onclick="setTargetMode('person')">重點人型 ID</button>
+            <button type="button" class="btn btn-sm" id="target-tab-plate" onclick="setTargetMode('plate')">重點車號 LPR</button>
+          </div>
+        </div>
+        <div id="recurring-target-list" class="list-stack" style="max-height: 440px; overflow-y: auto; padding-right: 4px;"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Spatial Camera Schematic & 100-Event Explorer + Inspector -->
+    <section class="panel" aria-labelledby="sec-explorer">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title" id="sec-explorer">五、攝影機空間座標分佈與 100 筆事件交叉檢視台</h2>
+          <p class="section-desc">依據實測經緯度座標繪製攝影機熱區分佈（非假想街道圖），搭配多維篩選與單筆事件完整研判面板。</p>
+        </div>
+        <div class="item-meta">
+          <span class="chip chip-cyan" id="filter-result-chip">顯示 100 / 100 筆</span>
+          <button type="button" class="btn btn-sm" onclick="clearAllTableFilters()">清除全部篩選</button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="well">
+        <div class="controls-row">
+          <div class="field" style="flex: 1.4 1 190px;">
+            <label for="filter-search">關鍵字搜尋 (事件 / 人型ID / 車號 / 衣著)</label>
+            <input type="text" id="filter-search" class="input" placeholder="例如：PUP-7775、PER-005、紅外套" oninput="applyFilters()">
+          </div>
+          <div class="field">
+            <label for="filter-risk">風險等級</label>
+            <select id="filter-risk" class="select" onchange="applyFilters()">
+              <option value="">全部等級</option>
+              <option value="高風險">高風險 (≥70)</option>
+              <option value="中風險">中風險 (45–69)</option>
+              <option value="低風險">低風險 (&lt;45)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-cam">攝影機 / 地點</label>
+            <select id="filter-cam" class="select" onchange="applyFilters()">
+              <option value="">全部攝影機</option>
+              <option value="CAM-01">CAM-01 德明路/大同路口</option>
+              <option value="CAM-02">CAM-02 大同路/萬壽路口</option>
+              <option value="CAM-03">CAM-03 德明路商圈段</option>
+              <option value="CAM-04">CAM-04 校區側門通道</option>
+              <option value="CAM-05">CAM-05 後山停車區入口</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-behavior">偵測行為</label>
+            <select id="filter-behavior" class="select" onchange="applyFilters()">
+              <option value="">全部行為</option>
+              <option value="低速繞行">低速繞行</option>
+              <option value="反覆徘徊">反覆徘徊</option>
+              <option value="人車短暫交接">人車短暫交接</option>
+              <option value="夜間長時間停留">夜間長時間停留</option>
+              <option value="逆向行駛">逆向行駛</option>
+              <option value="違規臨停">違規臨停</option>
+              <option value="正常通行">正常通行</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-special">進階異常 / 列管篩選</label>
+            <select id="filter-special" class="select" onchange="applyFilters()">
+              <option value="">無特別限制</option>
+              <option value="anomaly">非監督式異常事件</option>
+              <option value="crossplate">同車號跨車種異常</option>
+              <option value="manual">需人工覆核(低信心)</option>
+              <option value="flagged">已標記列管對象</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-grid-4-8">
+        <!-- Spatial Schematic + Selected Event Inspector -->
+        <div style="display:flex; flex-direction:column; gap:var(--space-md);">
+          <div class="schematic-wrap">
+            <div class="section-header" style="padding: 0 var(--space-xs);">
+              <span class="data-label">監控點位經緯度實測座標示意圖 (點擊節點篩選)</span>
+              <span class="data-label">24.982°N–24.989°N</span>
+            </div>
+            <svg id="spatial-svg" class="schematic-svg" viewBox="0 0 420 300" role="img" aria-label="攝影機空間座標與風險熱區示意圖"></svg>
+          </div>
+
+          <!-- Selected Event Inspector (Spatial Contiguity) -->
+          <div class="well" id="event-inspector">
+            <div class="section-header" style="margin-bottom: var(--space-sm);">
+              <div>
+                <span class="data-label">單筆事件詳細研判與人機覆核</span>
+                <h3 class="section-title" style="font-size:var(--subhead-size); margin-top:2px;" id="insp-title">請點擊右側任一事件</h3>
+              </div>
+              <div id="insp-badges" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+            </div>
+            <div class="inspector-grid" id="insp-kv"></div>
+            <div style="margin-top: var(--space-sm);" id="insp-reasons"></div>
+            <div style="margin-top: var(--space-md); border-top: var(--hairline); padding-top: var(--space-sm); display:flex; flex-wrap:wrap; gap:var(--space-xs); align-items:center;">
+              <span class="data-label" style="margin-right:auto;">人工研判處置：</span>
+              <button type="button" class="btn btn-sm" id="btn-audit-confirm" onclick="setAuditDecision('確認高風險列管')">確認高風險列管</button>
+              <button type="button" class="btn btn-sm" id="btn-audit-review" onclick="setAuditDecision('持續觀察')">持續觀察</button>
+              <button type="button" class="btn btn-sm" id="btn-audit-clear" onclick="setAuditDecision('排除誤報')">排除誤報</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 100-Row Event Table -->
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable('id')">事件編號</th>
+                <th onclick="sortTable('timestamp')">時間戳記</th>
+                <th onclick="sortTable('cam')">攝影機 / 地點</th>
+                <th onclick="sortTable('personId')">人型 ID</th>
+                <th onclick="sortTable('plate')">車號 (車種)</th>
+                <th onclick="sortTable('behavior')">偵測行為</th>
+                <th class="num" onclick="sortTable('dwell')">停留(秒)</th>
+                <th class="num" onclick="sortTable('riskScore')">風險</th>
+                <th class="num" onclick="sortTable('anomScore')">異常度</th>
+                <th onclick="sortTable('auditStatus')">稽核 / 處置</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    /* Exact 100 records from AI偵測人型車號模擬資料_100筆.csv */
+    const RAW_CSV = `EVT-092|2026-12-21 03:51:00|3|CAM-01|德明路/大同路口|路口主幹道|24.98526|121.342167|PER-013|深藍外套/黑褲|LGS-5885|休旅車|違規臨停|183|中度照明|夜間無雨|0.869|0.834|54|中風險|自動檢核通過
+EVT-049|2026-12-21 04:25:00|4|CAM-01|德明路/大同路口|路口主幹道|24.985169|121.341731|PER-010|紅外套/黑褲|PUP-7775|普通重機|違規臨停|794|低照度(昏暗)|夜間無雨|0.939|0.765|55|中風險|需人工覆核(低信心)
+EVT-100|2026-12-21 07:53:00|7|CAM-02|大同路/萬壽路口|聯外幹道|24.982641|121.339528|PER-006|黃色雨衣/深褲|SPA-7343|休旅車|正常通行|44|良好|小雨|0.804|0.913|27|低風險|自動檢核通過
+EVT-039|2026-12-21 09:10:00|9|CAM-04|校區側門通道|校園周邊|24.987909|121.344667|PER-385|卡其外套/深褲|NBJ-5248|自小客車|正常通行|15|中度照明|晴朗|0.99|0.846|23|低風險|自動檢核通過
+EVT-025|2026-12-21 09:26:00|9|CAM-01|德明路/大同路口|路口主幹道|24.985093|121.342069|PER-009|白T/牛仔褲|ZZX-6336|計程車|低速繞行|35|中度照明|晴朗|0.92|0.891|64|中風險|自動檢核通過
+EVT-009|2026-12-21 11:10:00|11|CAM-02|大同路/萬壽路口|聯外幹道|24.982385|121.339742|PER-011|白T/牛仔褲|NCT-5522|休旅車|正常通行|8|中度照明|晴朗|0.975|0.908|27|低風險|自動檢核通過
+EVT-062|2026-12-21 11:43:00|11|CAM-02|大同路/萬壽路口|聯外幹道|24.982473|121.339646|PER-604|灰帽T/黑褲|MLR-3352|休旅車|正常通行|6|中度照明|小雨|0.876|0.818|21|低風險|自動檢核通過
+EVT-075|2026-12-21 12:56:00|12|CAM-03|德明路商圈段|商圈走廊|24.98685|121.343557|PER-222|黃色雨衣/深褲|NSL-2345|自小客車|正常通行|28|良好|陰天|0.979|0.869|26|低風險|自動檢核通過
+EVT-061|2026-12-21 14:18:00|14|CAM-04|校區側門通道|校園周邊|24.987667|121.344797|PER-012|深藍外套/黑褲|BBU-0225|白牌貨車|正常通行|31|中度照明|晴朗|0.937|0.99|25|低風險|自動檢核通過
+EVT-063|2026-12-21 14:55:00|14|CAM-05|後山停車區入口|低照明死角|24.988864|121.345407|PER-513|深藍外套/黑褲|SPA-7343|白牌貨車|正常通行|18|中度照明|晴朗|0.91|0.875|34|低風險|自動檢核通過
+EVT-070|2026-12-21 17:00:00|17|CAM-03|德明路商圈段|商圈走廊|24.986973|121.343531|PER-416|黃色雨衣/深褲|SFG-9989|計程車|人車短暫交接|85|中度照明|陰天|0.99|0.99|73|高風險|自動檢核通過
+EVT-067|2026-12-21 18:58:00|18|CAM-03|德明路商圈段|商圈走廊|24.986643|121.343571|PER-015|白T/牛仔褲|YGL-9450|計程車|人車短暫交接|141|良好|小雨|0.935|0.931|60|中風險|自動檢核通過
+EVT-079|2026-12-21 19:20:00|19|CAM-05|後山停車區入口|低照明死角|24.988394|121.345974|PER-002|黑衣/灰褲|CNN-8126|自小客車|正常通行|15|中度照明|晴朗|0.971|0.975|27|低風險|自動檢核通過
+EVT-078|2026-12-21 19:58:00|19|CAM-04|校區側門通道|校園周邊|24.988092|121.344724|PER-585|黑衣/灰褲|PUP-7775|白牌貨車|正常通行|7|中度照明|晴朗|0.874|0.964|24|低風險|自動檢核通過
+EVT-024|2026-12-21 20:50:00|20|CAM-03|德明路商圈段|商圈走廊|24.987045|121.343247|PER-383|紅外套/黑褲|JPE-7919|普通重機|違規臨停|848|良好|小雨|0.832|0.924|43|低風險|自動檢核通過
+EVT-011|2026-12-21 22:20:00|22|CAM-05|後山停車區入口|低照明死角|24.988714|121.345655|PER-708|黃色雨衣/深褲|ZXS-8693|白牌貨車|正常通行|12|中度照明|夜間無雨|0.849|0.901|49|中風險|自動檢核通過
+EVT-060|2026-12-21 22:38:00|22|CAM-04|校區側門通道|校園周邊|24.987646|121.344407|PER-005|深藍外套/黑褲|VBP-8226|白牌貨車|正常通行|11|中度照明|夜間小雨|0.972|0.731|36|低風險|需人工覆核(低信心)
+EVT-099|2026-12-21 23:12:00|23|CAM-02|大同路/萬壽路口|聯外幹道|24.98242|121.339162|PER-802|白T/牛仔褲|JGK-7579|計程車|違規臨停|834|低照度(昏暗)|夜間小雨|0.916|0.925|59|中風險|自動檢核通過
+EVT-004|2026-12-22 00:42:00|0|CAM-03|德明路商圈段|商圈走廊|24.986906|121.343112|PER-887|灰帽T/黑褲|WSY-5415|休旅車|正常通行|42|中度照明|夜間無雨|0.956|0.791|37|低風險|自動檢核通過
+EVT-088|2026-12-22 07:13:00|7|CAM-03|德明路商圈段|商圈走廊|24.986925|121.343273|PER-012|黃色雨衣/深褲|LQC-0398|白牌貨車|正常通行|16|中度照明|陰天|0.977|0.968|16|低風險|自動檢核通過
+EVT-032|2026-12-22 07:27:00|7|CAM-01|德明路/大同路口|路口主幹道|24.985083|121.342188|PER-007|灰帽T/黑褲|FQC-8486|白牌貨車|正常通行|22|中度照明|陰天|0.99|0.925|28|低風險|自動檢核通過
+EVT-077|2026-12-22 08:25:00|8|CAM-02|大同路/萬壽路口|聯外幹道|24.982255|121.339805|PER-806|白T/牛仔褲|QJG-1233|自小客車|正常通行|8|中度照明|晴朗|0.99|0.955|21|低風險|自動檢核通過
+EVT-031|2026-12-22 08:31:00|8|CAM-02|大同路/萬壽路口|聯外幹道|24.982643|121.33965|PER-003|卡其外套/深褲|WTM-3237|休旅車|正常通行|27|良好|小雨|0.894|0.951|26|低風險|自動檢核通過
+EVT-002|2026-12-22 09:17:00|9|CAM-04|校區側門通道|校園周邊|24.987951|121.344828|PER-003|卡其外套/深褲|QLN-4924|計程車|反覆徘徊|220|良好|陰天|0.886|0.99|59|中風險|自動檢核通過
+EVT-026|2026-12-22 11:32:00|11|CAM-04|校區側門通道|校園周邊|24.98766|121.344454|PER-509|黃色雨衣/深褲|CNN-8126|計程車|低速繞行|38|中度照明|陰天|0.853|0.828|61|中風險|自動檢核通過
+EVT-084|2026-12-22 12:54:00|12|CAM-05|後山停車區入口|低照明死角|24.988434|121.345595|PER-211|白T/牛仔褲|QMC-5764|白牌貨車|正常通行|6|中度照明|晴朗|0.988|0.866|32|低風險|自動檢核通過
+EVT-071|2026-12-22 13:02:00|13|CAM-01|德明路/大同路口|路口主幹道|24.985472|121.342192|PER-195|卡其外套/深褲|UWL-0347|休旅車|正常通行|36|良好|小雨|0.888|0.808|15|低風險|自動檢核通過
+EVT-029|2026-12-22 14:11:00|14|CAM-03|德明路商圈段|商圈走廊|24.986873|121.343398|PER-869|紅外套/黑褲|FQC-8486|休旅車|正常通行|39|良好|陰天|0.95|0.986|16|低風險|自動檢核通過
+EVT-042|2026-12-22 15:07:00|15|CAM-03|德明路商圈段|商圈走廊|24.986517|121.343002|PER-014|灰帽T/黑褲|YGL-9450|計程車|違規臨停|818|中度照明|小雨|0.883|0.83|44|低風險|自動檢核通過
+EVT-096|2026-12-22 15:20:00|15|CAM-03|德明路商圈段|商圈走廊|24.986828|121.343361|PER-545|灰帽T/黑褲|QMC-5764|普通重機|正常通行|28|中度照明|陰天|0.99|0.953|15|低風險|自動檢核通過
+EVT-028|2026-12-22 16:53:00|16|CAM-04|校區側門通道|校園周邊|24.987614|121.344632|PER-472|黑衣/灰褲|KQN-1597|休旅車|正常通行|16|良好|陰天|0.975|0.759|17|低風險|需人工覆核(低信心)
+EVT-057|2026-12-22 22:26:00|22|CAM-04|校區側門通道|校園周邊|24.98777|121.344697|PER-005|紅外套/黑褲|ZDK-0458|普通重機|低速繞行|22|中度照明|夜間無雨|0.878|0.769|81|高風險|需人工覆核(低信心)
+EVT-038|2026-12-23 02:10:00|2|CAM-03|德明路商圈段|商圈走廊|24.987274|121.34332|PER-137|紅外套/黑褲|PUP-7775|休旅車|逆向行駛|7|中度照明|夜間小雨|0.899|0.769|66|中風險|需人工覆核(低信心)
+EVT-018|2026-12-23 05:24:00|5|CAM-03|德明路商圈段|商圈走廊|24.986912|121.343506|PER-012|卡其外套/深褲|WRY-3778|普通重機|低速繞行|6|低照度(昏暗)|夜間無雨|0.847|0.876|71|高風險|自動檢核通過
+EVT-090|2026-12-23 06:11:00|6|CAM-05|後山停車區入口|低照明死角|24.988361|121.345744|PER-005|白T/牛仔褲|QMC-5764|計程車|反覆徘徊|342|低照度(昏暗)|陰天|0.99|0.982|68|中風險|自動檢核通過
+EVT-044|2026-12-23 06:16:00|6|CAM-05|後山停車區入口|低照明死角|24.988408|121.345619|PER-010|紅外套/黑褲|FQC-8486|自小客車|違規臨停|189|低照度(昏暗)|晴朗|0.948|0.981|60|中風險|自動檢核通過
+EVT-030|2026-12-23 06:32:00|6|CAM-02|大同路/萬壽路口|聯外幹道|24.982631|121.33926|PER-001|卡其外套/深褲|SPA-7343|白牌貨車|正常通行|10|良好|晴朗|0.819|0.917|21|低風險|自動檢核通過
+EVT-058|2026-12-23 06:51:00|6|CAM-02|大同路/萬壽路口|聯外幹道|24.982759|121.339159|PER-131|深藍外套/黑褲|EKJ-9805|白牌貨車|正常通行|40|良好|陰天|0.938|0.98|16|低風險|自動檢核通過
+EVT-027|2026-12-23 07:35:00|7|CAM-03|德明路商圈段|商圈走廊|24.987189|121.343421|PER-278|深藍外套/黑褲|ZZN-8699|計程車|正常通行|18|中度照明|小雨|0.879|0.811|27|低風險|自動檢核通過
+EVT-052|2026-12-23 10:54:00|10|CAM-05|後山停車區入口|低照明死角|24.988666|121.346019|PER-692|卡其外套/深褲|FQC-8486|計程車|正常通行|21|中度照明|小雨|0.8|0.858|30|低風險|自動檢核通過
+EVT-068|2026-12-23 12:35:00|12|CAM-05|後山停車區入口|低照明死角|24.988494|121.346176|PER-856|深藍外套/黑褲|BXZ-0310|自小客車|反覆徘徊|728|低照度(昏暗)|陰天|0.944|0.874|66|中風險|自動檢核通過
+EVT-003|2026-12-23 13:11:00|13|CAM-05|後山停車區入口|低照明死角|24.988701|121.346165|PER-962|深藍外套/黑褲|YRX-3181|自小客車|正常通行|44|低照度(昏暗)|小雨|0.872|0.789|27|低風險|自動檢核通過
+EVT-069|2026-12-23 13:12:00|13|CAM-01|德明路/大同路口|路口主幹道|24.984992|121.341431|PER-009|深藍外套/黑褲|MSS-0478|白牌貨車|正常通行|20|中度照明|晴朗|0.974|0.942|23|低風險|自動檢核通過
+EVT-008|2026-12-23 14:20:00|14|CAM-04|校區側門通道|校園周邊|24.987836|121.344867|PER-555|黃色雨衣/深褲|NBJ-5248|自小客車|逆向行駛|26|良好|晴朗|0.99|0.879|41|低風險|自動檢核通過
+EVT-080|2026-12-23 15:08:00|15|CAM-01|德明路/大同路口|路口主幹道|24.984905|121.34154|PER-356|卡其外套/深褲|VZG-5812|計程車|違規臨停|236|良好|晴朗|0.917|0.946|46|中風險|自動檢核通過
+EVT-082|2026-12-23 18:16:00|18|CAM-03|德明路商圈段|商圈走廊|24.986679|121.342982|PER-008|白T/牛仔褲|WBS-6864|計程車|正常通行|34|良好|陰天|0.99|0.782|16|低風險|自動檢核通過
+EVT-065|2026-12-23 19:45:00|19|CAM-04|校區側門通道|校園周邊|24.988169|121.344908|PER-015|灰帽T/黑褲|WHC-1201|普通重機|夜間長時間停留|400|中度照明|陰天|0.95|0.903|65|中風險|自動檢核通過
+EVT-022|2026-12-23 23:35:00|23|CAM-02|大同路/萬壽路口|聯外幹道|24.982778|121.339862|PER-374|灰帽T/黑褲|YGL-9450|計程車|違規臨停|626|中度照明|夜間小雨|0.813|0.93|63|中風險|自動檢核通過
+EVT-036|2026-12-24 07:07:00|7|CAM-02|大同路/萬壽路口|聯外幹道|24.982517|121.339314|PER-704|紅外套/黑褲|CNN-8126|普通重機|正常通行|20|良好|小雨|0.828|0.848|28|低風險|自動檢核通過
+EVT-086|2026-12-24 07:11:00|7|CAM-05|後山停車區入口|低照明死角|24.98875|121.345534|PER-011|深藍外套/黑褲|LPF-9741|休旅車|反覆徘徊|895|中度照明|陰天|0.933|0.905|72|高風險|自動檢核通過
+EVT-053|2026-12-24 07:52:00|7|CAM-05|後山停車區入口|低照明死角|24.988629|121.345725|PER-371|深藍外套/黑褲|SFG-9989|普通重機|反覆徘徊|773|中度照明|小雨|0.804|0.983|65|中風險|自動檢核通過
+EVT-021|2026-12-24 10:12:00|10|CAM-04|校區側門通道|校園周邊|24.987516|121.344702|PER-325|卡其外套/深褲|YUJ-8524|普通重機|正常通行|33|中度照明|晴朗|0.891|0.99|19|低風險|自動檢核通過
+EVT-098|2026-12-24 13:12:00|13|CAM-04|校區側門通道|校園周邊|24.987908|121.344539|PER-901|卡其外套/深褲|RRB-0782|計程車|逆向行駛|32|良好|小雨|0.906|0.836|44|低風險|自動檢核通過
+EVT-059|2026-12-24 16:50:00|16|CAM-02|大同路/萬壽路口|聯外幹道|24.982708|121.33985|PER-240|卡其外套/深褲|SFG-9989|白牌貨車|違規臨停|315|中度照明|陰天|0.882|0.879|38|低風險|自動檢核通過
+EVT-097|2026-12-24 17:41:00|17|CAM-02|大同路/萬壽路口|聯外幹道|24.982655|121.339493|PER-773|灰帽T/黑褲|NBJ-5248|普通重機|正常通行|22|中度照明|小雨|0.884|0.831|18|低風險|自動檢核通過
+EVT-040|2026-12-24 20:34:00|20|CAM-02|大同路/萬壽路口|聯外幹道|24.98229|121.339547|PER-009|黑衣/灰褲|PUP-7775|自小客車|正常通行|16|中度照明|小雨|0.936|0.896|17|低風險|自動檢核通過
+EVT-043|2026-12-24 21:19:00|21|CAM-01|德明路/大同路口|路口主幹道|24.984854|121.341403|PER-690|卡其外套/深褲|PHN-9377|自小客車|正常通行|35|中度照明|晴朗|0.885|0.868|16|低風險|自動檢核通過
+EVT-007|2026-12-24 21:41:00|21|CAM-01|德明路/大同路口|路口主幹道|24.985171|121.342199|PER-012|黑衣/灰褲|ARF-8816|計程車|正常通行|16|中度照明|晴朗|0.911|0.95|19|低風險|自動檢核通過
+EVT-020|2026-12-24 22:07:00|22|CAM-03|德明路商圈段|商圈走廊|24.987226|121.343379|PER-352|白T/牛仔褲|SLQ-0704|白牌貨車|低速繞行|26|低照度(昏暗)|夜間無雨|0.828|0.914|75|高風險|自動檢核通過
+EVT-074|2026-12-25 00:42:00|0|CAM-02|大同路/萬壽路口|聯外幹道|24.982803|121.339738|PER-911|灰帽T/黑褲|ATT-1711|白牌貨車|正常通行|6|低照度(昏暗)|夜間無雨|0.947|0.804|45|中風險|自動檢核通過
+EVT-023|2026-12-25 08:22:00|8|CAM-05|後山停車區入口|低照明死角|24.988629|121.346154|PER-161|黃色雨衣/深褲|TAP-2364|計程車|夜間長時間停留|771|中度照明|陰天|0.99|0.929|65|中風險|自動檢核通過
+EVT-095|2026-12-25 10:06:00|10|CAM-04|校區側門通道|校園周邊|24.988046|121.34431|PER-006|卡其外套/深褲|GGH-9532|休旅車|正常通行|32|中度照明|陰天|0.862|0.99|26|低風險|自動檢核通過
+EVT-010|2026-12-25 10:37:00|10|CAM-01|德明路/大同路口|路口主幹道|24.985424|121.341886|PER-398|深藍外套/黑褲|DGA-8929|自小客車|正常通行|27|中度照明|晴朗|0.99|0.97|20|低風險|自動檢核通過
+EVT-047|2026-12-25 11:19:00|11|CAM-05|後山停車區入口|低照明死角|24.98841|121.346114|PER-331|卡其外套/深褲|RNV-9269|白牌貨車|夜間長時間停留|658|中度照明|陰天|0.93|0.918|70|高風險|自動檢核通過
+EVT-072|2026-12-25 13:23:00|13|CAM-01|德明路/大同路口|路口主幹道|24.984845|121.341716|PER-222|白T/牛仔褲|PUP-7775|計程車|夜間長時間停留|677|中度照明|陰天|0.963|0.866|57|中風險|自動檢核通過
+EVT-054|2026-12-25 14:24:00|14|CAM-04|校區側門通道|校園周邊|24.988091|121.344435|PER-481|灰帽T/黑褲|ZUL-3303|白牌貨車|反覆徘徊|737|中度照明|晴朗|0.897|0.98|52|中風險|自動檢核通過
+EVT-046|2026-12-25 16:58:00|16|CAM-02|大同路/萬壽路口|聯外幹道|24.982589|121.33969|PER-487|黑衣/灰褲|JYF-5061|計程車|違規臨停|817|良好|陰天|0.99|0.912|35|低風險|自動檢核通過
+EVT-056|2026-12-25 17:03:00|17|CAM-05|後山停車區入口|低照明死角|24.988838|121.345845|PER-002|灰帽T/黑褲|FSB-1798|計程車|正常通行|23|中度照明|小雨|0.851|0.723|33|低風險|需人工覆核(低信心)
+EVT-006|2026-12-25 17:10:00|17|CAM-04|校區側門通道|校園周邊|24.987919|121.344945|PER-009|紅外套/黑褲|SPA-7343|休旅車|正常通行|16|良好|小雨|0.828|0.867|15|低風險|自動檢核通過
+EVT-015|2026-12-25 20:21:00|20|CAM-02|大同路/萬壽路口|聯外幹道|24.98286|121.339751|PER-483|卡其外套/深褲|YGL-9450|計程車|低速繞行|36|中度照明|晴朗|0.974|0.98|52|中風險|自動檢核通過
+EVT-005|2026-12-25 20:24:00|20|CAM-02|大同路/萬壽路口|聯外幹道|24.982361|121.339197|PER-002|深藍外套/黑褲|PUP-7775|白牌貨車|違規臨停|430|良好|晴朗|0.887|0.916|42|低風險|自動檢核通過
+EVT-017|2026-12-25 20:42:00|20|CAM-05|後山停車區入口|低照明死角|24.988819|121.345636|PER-009|灰帽T/黑褲|FQC-8486|計程車|違規臨停|314|中度照明|陰天|0.99|0.944|49|中風險|自動檢核通過
+EVT-035|2026-12-25 21:01:00|21|CAM-02|大同路/萬壽路口|聯外幹道|24.982133|121.339299|PER-866|黑衣/灰褲|UNT-8319|白牌貨車|違規臨停|440|中度照明|小雨|0.862|0.892|41|低風險|自動檢核通過
+EVT-094|2026-12-25 21:02:00|21|CAM-03|德明路商圈段|商圈走廊|24.987014|121.343317|PER-724|卡其外套/深褲|DRB-6680|休旅車|正常通行|19|良好|陰天|0.97|0.99|18|低風險|自動檢核通過
+EVT-076|2026-12-25 22:51:00|22|CAM-04|校區側門通道|校園周邊|24.987449|121.344233|PER-008|灰帽T/黑褲|CNN-8126|休旅車|正常通行|27|中度照明|夜間無雨|0.878|0.881|39|低風險|自動檢核通過
+EVT-012|2026-12-25 23:12:00|23|CAM-01|德明路/大同路口|路口主幹道|24.9849|121.341834|PER-838|紅外套/黑褲|DCA-5593|休旅車|正常通行|19|中度照明|夜間小雨|0.786|0.925|45|中風險|自動檢核通過
+EVT-066|2026-12-26 02:02:00|2|CAM-03|德明路商圈段|商圈走廊|24.987259|121.343012|PER-015|深藍外套/黑褲|JVU-8574|白牌貨車|正常通行|41|低照度(昏暗)|夜間無雨|0.861|0.902|38|低風險|自動檢核通過
+EVT-051|2026-12-26 03:03:00|3|CAM-03|德明路商圈段|商圈走廊|24.987201|121.342866|PER-007|卡其外套/深褲|GPF-1901|白牌貨車|正常通行|9|中度照明|夜間無雨|0.841|0.777|39|低風險|需人工覆核(低信心)
+EVT-083|2026-12-26 11:01:00|11|CAM-01|德明路/大同路口|路口主幹道|24.985172|121.34203|PER-007|深藍外套/黑褲|YGL-9450|休旅車|正常通行|18|中度照明|陰天|0.936|0.969|23|低風險|自動檢核通過
+EVT-016|2026-12-26 12:02:00|12|CAM-05|後山停車區入口|低照明死角|24.988136|121.345715|PER-186|黑衣/灰褲|NBJ-5248|自小客車|人車短暫交接|118|低照度(昏暗)|小雨|0.884|0.973|81|高風險|自動檢核通過
+EVT-091|2026-12-26 13:46:00|13|CAM-01|德明路/大同路口|路口主幹道|24.984892|121.341627|PER-001|白T/牛仔褲|BHQ-7485|休旅車|正常通行|38|良好|晴朗|0.894|0.934|20|低風險|自動檢核通過
+EVT-013|2026-12-26 16:56:00|16|CAM-05|後山停車區入口|低照明死角|24.988243|121.34543|PER-003|白T/牛仔褲|CNN-8126|休旅車|反覆徘徊|211|中度照明|陰天|0.99|0.99|77|高風險|自動檢核通過
+EVT-081|2026-12-26 20:33:00|20|CAM-02|大同路/萬壽路口|聯外幹道|24.982329|121.33941|PER-808|黃色雨衣/深褲|YGL-9450|休旅車|正常通行|24|中度照明|晴朗|0.938|0.931|17|低風險|自動檢核通過
+EVT-093|2026-12-26 22:18:00|22|CAM-03|德明路商圈段|商圈走廊|24.98654|121.342937|PER-416|深藍外套/黑褲|SPA-7343|白牌貨車|夜間長時間停留|895|中度照明|夜間無雨|0.797|0.773|71|高風險|需人工覆核(低信心)
+EVT-045|2026-12-26 22:19:00|22|CAM-04|校區側門通道|校園周邊|24.987668|121.344629|PER-012|白T/牛仔褲|MWV-1529|計程車|正常通行|13|中度照明|夜間無雨|0.873|0.792|42|低風險|自動檢核通過
+EVT-064|2026-12-26 23:30:00|23|CAM-01|德明路/大同路口|路口主幹道|24.985235|121.341877|PER-007|黃色雨衣/深褲|YDE-6172|計程車|反覆徘徊|340|低照度(昏暗)|夜間無雨|0.767|0.922|79|高風險|需人工覆核(低信心)
+EVT-055|2026-12-27 01:49:00|1|CAM-05|後山停車區入口|低照明死角|24.988465|121.345941|PER-005|深藍外套/黑褲|NBJ-5248|普通重機|正常通行|44|低照度(昏暗)|夜間無雨|0.902|0.938|53|中風險|自動檢核通過
+EVT-001|2026-12-27 05:03:00|5|CAM-02|大同路/萬壽路口|聯外幹道|24.982483|121.339808|PER-635|紅外套/黑褲|CQM-4286|計程車|低速繞行|37|中度照明|夜間小雨|0.835|0.787|81|高風險|自動檢核通過
+EVT-033|2026-12-27 06:14:00|6|CAM-01|德明路/大同路口|路口主幹道|24.985437|121.342057|PER-566|灰帽T/黑褲|CNN-8126|休旅車|正常通行|39|中度照明|小雨|0.919|0.877|28|低風險|自動檢核通過
+EVT-089|2026-12-27 08:10:00|8|CAM-01|德明路/大同路口|路口主幹道|24.984902|121.341999|PER-012|黑衣/灰褲|KLQ-9182|自小客車|正常通行|6|中度照明|小雨|0.884|0.827|25|低風險|自動檢核通過
+EVT-014|2026-12-27 08:40:00|8|CAM-05|後山停車區入口|低照明死角|24.988419|121.346181|PER-860|灰帽T/黑褲|CNN-8126|普通重機|反覆徘徊|883|低照度(昏暗)|小雨|0.826|0.838|77|高風險|自動檢核通過
+EVT-034|2026-12-27 09:02:00|9|CAM-01|德明路/大同路口|路口主幹道|24.984821|121.341713|PER-001|卡其外套/深褲|YGL-9450|自小客車|正常通行|25|中度照明|小雨|0.847|0.842|17|低風險|自動檢核通過
+EVT-041|2026-12-27 10:17:00|10|CAM-05|後山停車區入口|低照明死角|24.988655|121.345949|PER-771|深藍外套/黑褲|PUP-7775|白牌貨車|正常通行|35|低照度(昏暗)|小雨|0.928|0.748|40|低風險|需人工覆核(低信心)
+EVT-073|2026-12-27 10:25:00|10|CAM-02|大同路/萬壽路口|聯外幹道|24.982746|121.339514|PER-905|深藍外套/黑褲|DXH-4271|計程車|低速繞行|31|良好|陰天|0.929|0.99|58|中風險|自動檢核通過
+EVT-019|2026-12-27 12:23:00|12|CAM-01|德明路/大同路口|路口主幹道|24.985294|121.341918|PER-009|黑衣/灰褲|SFG-9989|自小客車|人車短暫交接|137|中度照明|晴朗|0.99|0.84|64|中風險|自動檢核通過
+EVT-085|2026-12-27 13:43:00|13|CAM-02|大同路/萬壽路口|聯外幹道|24.982629|121.339812|PER-588|白T/牛仔褲|QMC-5764|自小客車|正常通行|16|中度照明|小雨|0.932|0.872|15|低風險|自動檢核通過
+EVT-087|2026-12-27 15:05:00|15|CAM-01|德明路/大同路口|路口主幹道|24.98514|121.342043|PER-922|紅外套/黑褲|QZN-3950|普通重機|正常通行|33|中度照明|晴朗|0.99|0.95|19|低風險|自動檢核通過
+EVT-037|2026-12-27 19:01:00|19|CAM-04|校區側門通道|校園周邊|24.988001|121.344335|PER-014|深藍外套/黑褲|YCJ-2014|自小客車|反覆徘徊|172|中度照明|陰天|0.984|0.912|56|中風險|自動檢核通過
+EVT-050|2026-12-27 20:55:00|20|CAM-01|德明路/大同路口|路口主幹道|24.985198|121.341759|PER-980|卡其外套/深褲|QCJ-1480|計程車|違規臨停|184|良好|晴朗|0.99|0.93|42|低風險|自動檢核通過
+EVT-048|2026-12-27 22:15:00|22|CAM-03|德明路商圈段|商圈走廊|24.986652|121.342825|PER-486|深藍外套/黑褲|CNN-8126|普通重機|正常通行|32|中度照明|夜間小雨|0.752|0.862|41|低風險|需人工覆核(低信心)`;
+
+    /* Parse CSV into structured array */
+    const EVENTS = RAW_CSV.trim().split('\n').map(function(line) {
+      const p = line.split('|');
+      return {
+        id: p[0],
+        timestamp: p[1],
+        hour: Number(p[2]),
+        cam: p[3],
+        location: p[4],
+        zone: p[5],
+        lat: Number(p[6]),
+        lng: Number(p[7]),
+        personId: p[8],
+        clothing: p[9],
+        plate: p[10],
+        vehicleType: p[11],
+        behavior: p[12],
+        dwell: Number(p[13]),
+        lighting: p[14],
+        weather: p[15],
+        personConf: Number(p[16]),
+        plateConf: Number(p[17]),
+        riskScore: Number(p[18]),
+        riskLevel: p[19],
+        auditStatus: p[20]
+      };
+    });
+
+    /* --- Supervised OLS Regression Engine (Gaussian Elimination on X'X b = X'y) --- */
+    const FEATURE_DEFS = [
+      { key: 'b_loiter', label: '行為：低速繞行', fn: function(d) { return d.behavior === '低速繞行' ? 1 : 0; } },
+      { key: 'b_prowl', label: '行為：反覆徘徊', fn: function(d) { return d.behavior === '反覆徘徊' ? 1 : 0; } },
+      { key: 'b_handover', label: '行為：人車短暫交接', fn: function(d) { return d.behavior === '人車短暫交接' ? 1 : 0; } },
+      { key: 'b_nightstay', label: '行為：夜間長時間停留', fn: function(d) { return d.behavior === '夜間長時間停留' ? 1 : 0; } },
+      { key: 'b_wrongway', label: '行為：逆向行駛', fn: function(d) { return d.behavior === '逆向行駛' ? 1 : 0; } },
+      { key: 'b_park', label: '行為：違規臨停', fn: function(d) { return d.behavior === '違規臨停' ? 1 : 0; } },
+      { key: 'night_late', label: '時段：深夜 / 晚間 (22–05時)', fn: function(d) { return (d.hour >= 22 || d.hour <= 5) ? 1 : 0; } },
+      { key: 'light_dim', label: '照明：低照度(昏暗)', fn: function(d) { return d.lighting === '低照度(昏暗)' ? 1 : 0; } },
+      { key: 'zone_blind', label: '場域：低照明死角 (CAM-05)', fn: function(d) { return d.zone === '低照明死角' ? 1 : 0; } },
+      { key: 'dwell_log', label: '停留時間強度 (ln秒數/6)', fn: function(d) { return Math.log(Math.max(1, d.dwell)) / 6; } }
+    ];
+
+    function solveLinearSystem(A, b) {
+      const n = b.length;
+      const M = A.map(function(row, i) { return row.concat([b[i]]); });
+      for (let col = 0; col < n; col++) {
+        let maxRow = col;
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+        }
+        const tmp = M[col];
+        M[col] = M[maxRow];
+        M[maxRow] = tmp;
+        const pivot = M[col][col] || 1e-9;
+        for (let c = col; c <= n; c++) M[col][c] /= pivot;
+        for (let r = 0; r < n; r++) {
+          if (r === col) continue;
+          const factor = M[r][col];
+          for (let c = col; c <= n; c++) M[r][c] -= factor * M[col][c];
+        }
+      }
+      return M.map(function(row) { return row[n]; });
+    }
+
+    function buildSupervisedModel() {
+      const X = EVENTS.map(function(d) {
+        return [1].concat(FEATURE_DEFS.map(function(f) { return f.fn(d); }));
+      });
+      const y = EVENTS.map(function(d) { return d.riskScore; });
+      const p = X[0].length;
+      const XtX = Array.from({ length: p }, function() { return Array(p).fill(0); });
+      const Xty = Array(p).fill(0);
+      for (let i = 0; i < X.length; i++) {
+        for (let j = 0; j < p; j++) {
+          Xty[j] += X[i][j] * y[i];
+          for (let k = 0; k < p; k++) {
+            XtX[j][k] += X[i][j] * X[i][k];
+          }
+        }
+      }
+      for (let j = 0; j < p; j++) XtX[j][j] += 1e-4;
+      const weights = solveLinearSystem(XtX, Xty);
+
+      let ssRes = 0;
+      let absErr = 0;
+      const yMean = y.reduce(function(a, b) { return a + b; }, 0) / y.length;
+      let ssTot = 0;
+
+      for (let i = 0; i < EVENTS.length; i++) {
+        let pred = 0;
+        for (let j = 0; j < p; j++) pred += weights[j] * X[i][j];
+        EVENTS[i].predRisk = Math.round(pred * 10) / 10;
+        EVENTS[i].residual = Math.round((EVENTS[i].riskScore - pred) * 10) / 10;
+        ssRes += Math.pow(EVENTS[i].riskScore - pred, 2);
+        absErr += Math.abs(EVENTS[i].riskScore - pred);
+        ssTot += Math.pow(EVENTS[i].riskScore - yMean, 2);
+      }
+
+      return {
+        intercept: weights[0],
+        coefs: FEATURE_DEFS.map(function(f, idx) {
+          return { key: f.key, label: f.label, weight: weights[idx + 1] };
+        }),
+        r2: 1 - ssRes / ssTot,
+        mae: absErr / EVENTS.length
+      };
+    }
+
+    const MODEL = buildSupervisedModel();
+
+    /* --- Cross-Vehicle-Type LPR & Recurring Target Aggregation --- */
+    const PLATE_MAP = {};
+    const PERSON_MAP = {};
+
+    EVENTS.forEach(function(e) {
+      if (!PLATE_MAP[e.plate]) {
+        PLATE_MAP[e.plate] = { plate: e.plate, events: [], types: new Set(), cams: new Set(), maxRisk: 0, sumRisk: 0, lowConfCount: 0, abnormalCount: 0 };
+      }
+      const pm = PLATE_MAP[e.plate];
+      pm.events.push(e);
+      pm.types.add(e.vehicleType);
+      pm.cams.add(e.cam);
+      pm.maxRisk = Math.max(pm.maxRisk, e.riskScore);
+      pm.sumRisk += e.riskScore;
+      if (e.auditStatus.indexOf('低信心') >= 0) pm.lowConfCount++;
+      if (e.behavior !== '正常通行') pm.abnormalCount++;
+
+      if (!PERSON_MAP[e.personId]) {
+        PERSON_MAP[e.personId] = { personId: e.personId, events: [], clothes: new Set(), plates: new Set(), cams: new Set(), maxRisk: 0, sumRisk: 0, abnormalCount: 0, lowConfCount: 0 };
+      }
+      const hm = PERSON_MAP[e.personId];
+      hm.events.push(e);
+      hm.clothes.add(e.clothing);
+      hm.plates.add(e.plate);
+      hm.cams.add(e.cam);
+      hm.maxRisk = Math.max(hm.maxRisk, e.riskScore);
+      hm.sumRisk += e.riskScore;
+      if (e.behavior !== '正常通行') hm.abnormalCount++;
+      if (e.auditStatus.indexOf('低信心') >= 0) hm.lowConfCount++;
+    });
+
+    const CROSS_PLATES = Object.values(PLATE_MAP)
+      .filter(function(p) { return p.types.size >= 2; })
+      .sort(function(a, b) {
+        if (b.types.size !== a.types.size) return b.types.size - a.types.size;
+        return b.maxRisk - a.maxRisk;
+      });
+    const CROSS_PLATE_SET = new Set(CROSS_PLATES.map(function(p) { return p.plate; }));
+
+    /* --- Unsupervised Multi-Dimensional Anomaly Detection --- */
+    function computeUnsupervisedAnomalies() {
+      function stats(arr) {
+        const mean = arr.reduce(function(a, b) { return a + b; }, 0) / arr.length;
+        const sd = Math.sqrt(arr.reduce(function(a, b) { return a + Math.pow(b - mean, 2); }, 0) / arr.length) || 1;
+        return { mean: mean, sd: sd };
+      }
+      const dwellArr = EVENTS.map(function(e) { return Math.log(Math.max(1, e.dwell)); });
+      const riskArr = EVENTS.map(function(e) { return e.riskScore; });
+      const resArr = EVENTS.map(function(e) { return Math.abs(e.residual); });
+      const minConfArr = EVENTS.map(function(e) { return Math.min(e.personConf, e.plateConf); });
+
+      const sDwell = stats(dwellArr);
+      const sRisk = stats(riskArr);
+      const sRes = stats(resArr);
+      const sConf = stats(minConfArr);
+
+      const pairFreq = {};
+      EVENTS.forEach(function(e) {
+        const k = e.zone + '|' + e.behavior;
+        pairFreq[k] = (pairFreq[k] || 0) + 1;
+      });
+
+      EVENTS.forEach(function(e, idx) {
+        const zDwell = Math.abs((dwellArr[idx] - sDwell.mean) / sDwell.sd);
+        const zRisk = Math.max(0, (e.riskScore - sRisk.mean) / sRisk.sd);
+        const zRes = Math.abs((Math.abs(e.residual) - sRes.mean) / sRes.sd);
+        const zConfDrop = Math.max(0, (sConf.mean - minConfArr[idx]) / sConf.sd);
+        const rarity = 1 / Math.sqrt(pairFreq[e.zone + '|' + e.behavior] || 1);
+
+        const reasons = [];
+        let logicBonus = 0;
+
+        /* Daytime clock vs night-behavior mismatch */
+        if (e.behavior === '夜間長時間停留' && e.hour >= 6 && e.hour <= 17) {
+          reasons.push('晝夜邏輯衝突（日間' + String(e.hour).padStart(2, '0') + '時觸發夜間停留）');
+          logicBonus += 1.8;
+        }
+        /* Daytime dim lighting outside CAM-05 blindspot or noon dim */
+        if (e.lighting === '低照度(昏暗)' && e.hour >= 8 && e.hour <= 16) {
+          reasons.push('日間低照度異常（' + String(e.hour).padStart(2, '0') + '時昏暗）');
+          logicBonus += 0.9;
+        }
+        /* Cross-vehicle plate link */
+        if (CROSS_PLATE_SET.has(e.plate)) {
+          reasons.push('關聯跨車種異常車牌 (' + e.plate + ' 跨' + PLATE_MAP[e.plate].types.size + '車種)');
+          logicBonus += 0.7;
+        }
+        /* Low confidence + elevated risk */
+        if (e.auditStatus.indexOf('低信心') >= 0 && e.riskScore >= 50) {
+          reasons.push('低辨識信心且具中高風險（需人工覆核）');
+          logicBonus += 1.1;
+        }
+        /* High dwell outlier */
+        if (e.dwell >= 600) {
+          reasons.push('超長停留異常 (' + e.dwell + '秒)');
+        }
+        /* Residual surprise */
+        if (Math.abs(e.residual) >= 12) {
+          reasons.push('風險實測偏離模型預期 (' + (e.residual > 0 ? '+' : '') + e.residual + ')');
+        }
+
+        const rawScore = 0.25 * zDwell + 0.25 * zRisk + 0.20 * zRes + 0.20 * zConfDrop + 1.2 * rarity + logicBonus;
+        e.anomScore = Math.round(Math.min(99, rawScore * 20) * 10) / 10;
+        e.anomReasons = reasons;
+        e.isLogicAnomaly = (e.behavior === '夜間長時間停留' && e.hour >= 6 && e.hour <= 17) || (e.lighting === '低照度(昏暗)' && e.hour >= 8 && e.hour <= 16);
+        e.isLowConfHighRisk = e.auditStatus.indexOf('低信心') >= 0 && e.riskScore >= 50;
+        e.isUnsupervisedOutlier = e.anomScore >= 55 || e.isLogicAnomaly || e.isLowConfHighRisk;
+      });
+    }
+    computeUnsupervisedAnomalies();
+
+    /* --- Interactive State & Persistence --- */
+    let selectedEventId = 'EVT-057';
+    let anomalyViewFilter = 'all';
+    let targetMode = 'person';
+    let sortCol = 'riskScore';
+    let sortAsc = false;
+    let flaggedEntities = {}; /* { 'PER-005': true, 'PUP-7775': true } */
+    let auditDecisions = {};  /* { 'EVT-057': '確認高風險列管' } */
+
+    let factorChartInstance = null;
+    let anomalyChartInstance = null;
+
+    function getThemeColor(token) {
+      return getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    }
+
+    function showBanner(msg) {
+      const el = document.getElementById('status-banner');
+      if (el) el.textContent = msg;
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState({
+            selectedEventId: selectedEventId,
+            anomalyViewFilter: anomalyViewFilter,
+            targetMode: targetMode,
+            flaggedEntities: flaggedEntities,
+            auditDecisions: auditDecisions
+          });
+        } catch (err) {
+          /* Safe silent fallback if host rejects */
+        }
+      }
+    }
+
+    /* --- Section 1: KPI Cards --- */
+    function renderKPIs() {
+      const el = document.getElementById('kpi-grid');
+      if (!el) return;
+      const highRisk = EVENTS.filter(function(e) { return e.riskLevel === '高風險'; });
+      const manualReview = EVENTS.filter(function(e) { return e.auditStatus.indexOf('低信心') >= 0; });
+      const anomEvents = EVENTS.filter(function(e) { return e.isUnsupervisedOutlier; });
+      const recurringHighPersons = Object.values(PERSON_MAP).filter(function(p) {
+        return p.events.length >= 3 && p.maxRisk >= 55;
+      });
+      const flaggedCount = Object.keys(flaggedEntities).filter(function(k) { return flaggedEntities[k]; }).length;
+
+      const cards = [
+        {
+          label: '總偵測事件樣本',
+          value: EVENTS.length + ' 筆',
+          delta: '人工覆核 ' + manualReview.length + ' 筆 · 已列管 ' + flaggedCount + ' 項',
+          cls: 'is-cyan',
+          alert: false
+        },
+        {
+          label: '高風險事件 (分數 ≥ 70)',
+          value: highRisk.length + ' 筆',
+          delta: '占比 ' + highRisk.length + '% · 最高風險 ' + Math.max.apply(null, EVENTS.map(function(e) { return e.riskScore; })) + ' 分',
+          cls: 'is-high',
+          alert: true
+        },
+        {
+          label: '非監督式異常偵測事件',
+          value: anomEvents.length + ' 筆',
+          delta: '含晝夜邏輯衝突 ' + EVENTS.filter(function(e) { return e.isLogicAnomaly; }).length + ' 筆',
+          cls: 'is-warn',
+          alert: false
+        },
+        {
+          label: '同車號跨車種異常車牌',
+          value: CROSS_PLATES.length + ' 組',
+          delta: '最多橫跨 ' + (CROSS_PLATES[0] ? CROSS_PLATES[0].types.size + ' 種車種 (' + CROSS_PLATES[0].plate + ')' : '--'),
+          cls: 'is-high',
+          alert: true
+        },
+        {
+          label: '重複出現重點人型 (≥3次)',
+          value: recurringHighPersons.length + ' 位',
+          delta: '含跨衣著切換與多次異常行為',
+          cls: 'is-good',
+          alert: false
+        }
+      ];
+
+      el.innerHTML = cards.map(function(c) {
+        return '<div class="kpi-card ' + (c.alert ? 'is-alert' : '') + '">' +
+          '<div class="data-label">' + c.label + '</div>' +
+          '<div class="metric-value">' + c.value + '</div>' +
+          '<div class="metric-delta ' + c.cls + '">' + c.delta + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    /* --- Section 2: Supervised Chart & Simulator --- */
+    function renderFactorChart() {
+      const r2Chip = document.getElementById('model-r2-chip');
+      const maeChip = document.getElementById('model-mae-chip');
+      if (r2Chip) r2Chip.textContent = '模型解釋力 R² = ' + MODEL.r2.toFixed(3);
+      if (maeChip) maeChip.textContent = '平均誤差 MAE = ' + MODEL.mae.toFixed(1) + ' 分';
+
+      const sorted = MODEL.coefs.slice().sort(function(a, b) { return b.weight - a.weight; });
+      const canvas = document.getElementById('chart-factors');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      if (factorChartInstance) factorChartInstance.destroy();
+      const c1 = getThemeColor('--data-1');
+      const cWarn = getThemeColor('--data-3');
+      const cErr = getThemeColor('--error');
+      const cTxt = getThemeColor('--on-surface-variant');
+      const cGrid = getThemeColor('--outline-variant');
+
+      factorChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: sorted.map(function(s) { return s.label; }),
+          datasets: [{
+            label: '風險分數迴歸係數 (Δ分)',
+            data: sorted.map(function(s) { return Math.round(s.weight * 10) / 10; }),
+            backgroundColor: sorted.map(function(s) {
+              if (s.weight >= 30) return cErr;
+              if (s.weight >= 15) return cWarn;
+              return c1;
+            }),
+            borderRadius: 3
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) { return ' 風險貢獻: +' + ctx.parsed.x + ' 分'; }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: cGrid },
+              ticks: { color: cTxt, font: { family: 'Geist Mono' } },
+              title: { display: true, text: '相對基準之預測風險增量 (分)', color: cTxt, font: { size: 11 } }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { color: getThemeColor('--on-surface'), font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function syncSimHourFromSlider(val) {
+      const n = document.getElementById('sim-hour-num');
+      if (n) n.value = val;
+      updateSimulator();
+    }
+    function syncSimHourFromNumber(val) {
+      const num = Math.max(0, Math.min(23, Number(val) || 0));
+      const s = document.getElementById('sim-hour');
+      if (s) s.value = num;
+      updateSimulator();
+    }
+    function syncSimDwellFromSlider(val) {
+      const n = document.getElementById('sim-dwell-num');
+      if (n) n.value = val;
+      updateSimulator();
+    }
+    function syncSimDwellFromNumber(val) {
+      const num = Math.max(6, Math.min(895, Number(val) || 6));
+      const s = document.getElementById('sim-dwell');
+      if (s) s.value = num;
+      updateSimulator();
+    }
+
+    function updateSimulator() {
+      const behaviorEl = document.getElementById('sim-behavior');
+      const zoneEl = document.getElementById('sim-zone');
+      const lightEl = document.getElementById('sim-lighting');
+      const hourEl = document.getElementById('sim-hour');
+      const dwellEl = document.getElementById('sim-dwell');
+      if (!behaviorEl || !zoneEl || !lightEl || !hourEl || !dwellEl) return;
+
+      const sample = {
+        behavior: behaviorEl.value,
+        zone: zoneEl.value,
+        lighting: lightEl.value,
+        hour: Number(hourEl.value),
+        dwell: Number(dwellEl.value)
+      };
+
+      let total = MODEL.intercept;
+      const contribs = [];
+      FEATURE_DEFS.forEach(function(f, idx) {
+        const v = f.fn(sample);
+        const c = MODEL.coefs[idx].weight * v;
+        total += c;
+        if (Math.abs(c) > 0.2) {
+          contribs.push({ label: f.label, val: c });
+        }
+      });
+
+      const clamped = Math.max(0, Math.min(100, Math.round(total * 10) / 10));
+      const scoreEl = document.getElementById('sim-pred-score');
+      const badgeEl = document.getElementById('sim-pred-badge');
+      const breakEl = document.getElementById('sim-breakdown');
+
+      if (scoreEl) scoreEl.textContent = clamped.toFixed(1) + ' 分';
+      if (badgeEl) {
+        if (clamped >= 70) badgeEl.innerHTML = '<span class="chip chip-high">預測：高風險 (≥70)</span>';
+        else if (clamped >= 45) badgeEl.innerHTML = '<span class="chip chip-mid">預測：中風險 (45–69)</span>';
+        else badgeEl.innerHTML = '<span class="chip chip-low">預測：低風險 (&lt;45)</span>';
+      }
+      if (breakEl) {
+        const rows = [{ label: '基準截距 (正常通行日間環境)', val: MODEL.intercept }].concat(contribs);
+        breakEl.innerHTML = rows.map(function(r) {
+          const pct = Math.min(100, Math.max(4, Math.abs(r.val) * 1.8));
+          const col = r.val >= 20 ? 'var(--error)' : (r.val >= 8 ? 'var(--warning)' : 'var(--primary)');
+          return '<div style="display:flex; align-items:center; gap:8px; font-size:0.78rem;">' +
+            '<span style="width:175px; color:var(--on-surface-variant); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + r.label + '</span>' +
+            '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%; background:' + col + ';"></div></div>' +
+            '<span class="mono" style="width:52px; text-align:right;">' + (r.val >= 0 ? '+' : '') + r.val.toFixed(1) + '</span>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    function loadEventIntoSimulator(evtId) {
+      const e = EVENTS.find(function(x) { return x.id === evtId; });
+      if (!e) return;
+      const b = document.getElementById('sim-behavior');
+      const z = document.getElementById('sim-zone');
+      const l = document.getElementById('sim-lighting');
+      const h = document.getElementById('sim-hour');
+      const hn = document.getElementById('sim-hour-num');
+      const d = document.getElementById('sim-dwell');
+      const dn = document.getElementById('sim-dwell-num');
+      if (b) b.value = e.behavior;
+      if (z) z.value = e.zone;
+      if (l) l.value = e.lighting;
+      if (h) h.value = e.hour;
+      if (hn) hn.value = e.hour;
+      if (d) d.value = e.dwell;
+      if (dn) dn.value = e.dwell;
+      updateSimulator();
+      showBanner('已將 ' + e.id + '（實測 ' + e.riskScore + ' 分）帶入監督式風險模擬器。');
+    }
+
+    /* --- Section 3: Unsupervised Anomaly Chart & List --- */
+    function setAnomalyViewFilter(mode) {
+      anomalyViewFilter = mode;
+      ['all', 'logic', 'lowconf'].forEach(function(m) {
+        const btn = document.getElementById('anom-tab-' + m);
+        if (btn) btn.classList.toggle('btn-active', m === mode);
+      });
+      renderAnomalyList();
+      renderAnomalyChart();
+      persistState();
+    }
+
+    function getFilteredAnomalies() {
+      return EVENTS.filter(function(e) {
+        if (anomalyViewFilter === 'logic') return e.isLogicAnomaly;
+        if (anomalyViewFilter === 'lowconf') return e.isLowConfHighRisk;
+        return e.isUnsupervisedOutlier;
+      }).sort(function(a, b) { return b.anomScore - a.anomScore; });
+    }
+
+    function renderAnomalyChart() {
+      const canvas = document.getElementById('chart-anomaly');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (anomalyChartInstance) anomalyChartInstance.destroy();
+
+      const cErr = getThemeColor('--error');
+      const cWarn = getThemeColor('--data-3');
+      const cCoral = getThemeColor('--data-4');
+      const cCtx = getThemeColor('--data-context');
+      const cTxt = getThemeColor('--on-surface-variant');
+      const cGrid = getThemeColor('--outline-variant');
+
+      const logicPts = [];
+      const lowConfPts = [];
+      const highOutPts = [];
+      const normalPts = [];
+
+      EVENTS.forEach(function(e) {
+        const pt = { x: e.riskScore, y: e.anomScore, id: e.id, plate: e.plate, personId: e.personId, behavior: e.behavior };
+        if (e.isLogicAnomaly) logicPts.push(pt);
+        else if (e.isLowConfHighRisk) lowConfPts.push(pt);
+        else if (e.isUnsupervisedOutlier) highOutPts.push(pt);
+        else normalPts.push(pt);
+      });
+
+      anomalyChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'scatter',
+        data: {
+          datasets: [
+            { label: '晝夜 / 時空邏輯衝突', data: logicPts, backgroundColor: cWarn, pointRadius: 7, pointHoverRadius: 9 },
+            { label: '低信心高風險需覆核', data: lowConfPts, backgroundColor: cCoral, pointRadius: 7, pointHoverRadius: 9 },
+            { label: '高風險多維離群', data: highOutPts, backgroundColor: cErr, pointRadius: 6, pointHoverRadius: 8 },
+            { label: '常態樣本', data: normalPts, backgroundColor: cCtx, pointRadius: 4, pointHoverRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: function(evt, elements) {
+            if (elements && elements.length > 0) {
+              const el = elements[0];
+              const pt = anomalyChartInstance.data.datasets[el.datasetIndex].data[el.index];
+              if (pt && pt.id) selectEvent(pt.id);
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { color: cTxt, boxWidth: 10, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  const d = ctx.raw;
+                  return d.id + ' | ' + d.personId + ' / ' + d.plate + ' (' + d.behavior + ') 風險:' + d.x + ' 異常度:' + d.y;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: cGrid },
+              ticks: { color: cTxt, font: { family: 'Geist Mono' } },
+              title: { display: true, text: '實測風險分數 (0–100)', color: cTxt, font: { size: 11 } }
+            },
+            y: {
+              grid: { color: cGrid },
+              ticks: { color: cTxt, font: { family: 'Geist Mono' } },
+              title: { display: true, text: '非監督式綜合異常指數', color: cTxt, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAnomalyList() {
+      const container = document.getElementById('anomaly-list');
+      const countEl = document.getElementById('anom-count-label');
+      if (!container) return;
+      const items = getFilteredAnomalies();
+      if (countEl) countEl.textContent = items.length + ' 筆';
+
+      if (items.length === 0) {
+        container.innerHTML = '<div class="well" style="color:var(--on-surface-variant);">目前條件下無異常事件，請切換上方分頁檢視。</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(function(e) {
+        const sel = e.id === selectedEventId ? 'is-selected' : '';
+        const riskChip = e.riskLevel === '高風險' ? 'chip-high' : (e.riskLevel === '中風險' ? 'chip-mid' : 'chip-low');
+        const reasonStr = e.anomReasons.length ? e.anomReasons.join('；') : '多維特徵組合稀有';
+        return '<div class="anomaly-item ' + sel + '" onclick="selectEvent(\'' + e.id + '\')">' +
+          '<div class="item-top">' +
+            '<div><strong class="mono">' + e.id + '</strong> · <span>' + e.behavior + '</span> <span class="mono" style="color:var(--on-surface-variant);">(' + e.cam + ')</span></div>' +
+            '<div style="display:flex; gap:4px;">' +
+              '<span class="chip chip-coral">異常 ' + e.anomScore + '</span>' +
+              '<span class="chip ' + riskChip + '">風險 ' + e.riskScore + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="item-meta">' +
+            '<span class="mono">' + e.timestamp + '</span> · ' +
+            '<span class="mono">' + e.personId + '</span> · ' +
+            '<span class="mono">' + e.plate + ' (' + e.vehicleType + ')</span>' +
+          '</div>' +
+          '<div style="font-size:0.78rem; color:var(--warning);">' + reasonStr + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    /* --- Section 4: Cross-Vehicle LPR & Recurring Targets --- */
+    function renderCrossPlateList() {
+      const el = document.getElementById('cross-plate-list');
+      if (!el) return;
+      el.innerHTML = CROSS_PLATES.map(function(p) {
+        const typesArr = Array.from(p.types);
+        const isFlagged = !!flaggedEntities[p.plate];
+        const avg = (p.sumRisk / p.events.length).toFixed(1);
+        return '<div class="anomaly-item">' +
+          '<div class="item-top">' +
+            '<div><strong class="mono" style="font-size:1rem; color:var(--primary);">' + p.plate + '</strong> · <span class="chip chip-high">跨 ' + typesArr.length + ' 種車種</span> <span class="chip chip-neutral">出現 ' + p.events.length + ' 次</span></div>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<button type="button" class="btn btn-sm ' + (isFlagged ? 'btn-active' : '') + '" onclick="toggleFlag(\'' + p.plate + '\')">' + (isFlagged ? '已列管' : '標記列管') + '</button>' +
+              '<button type="button" class="btn btn-sm" onclick="filterBySearch(\'' + p.plate + '\')">篩選事件</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:2px;">' +
+            typesArr.map(function(t) { return '<span class="chip chip-cyan">' + t + '</span>'; }).join('') +
+          '</div>' +
+          '<div class="item-meta">' +
+            '<span>最高風險 <strong class="mono" style="color:var(--error);">' + p.maxRisk + '</strong> (均值 ' + avg + ')</span> · ' +
+            '<span>低信心覆核 <strong class="mono">' + p.lowConfCount + '</strong> 次</span> · ' +
+            '<span>異常行為 <strong class="mono">' + p.abnormalCount + '</strong> 次</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function setTargetMode(mode) {
+      targetMode = mode;
+      const bp = document.getElementById('target-tab-person');
+      const bl = document.getElementById('target-tab-plate');
+      if (bp) bp.classList.toggle('btn-active', mode === 'person');
+      if (bl) bl.classList.toggle('btn-active', mode === 'plate');
+      renderRecurringTargets();
+      persistState();
+    }
+
+    function renderRecurringTargets() {
+      const el = document.getElementById('recurring-target-list');
+      if (!el) return;
+
+      if (targetMode === 'person') {
+        const list = Object.values(PERSON_MAP)
+          .filter(function(p) { return p.events.length >= 2 || p.maxRisk >= 70; })
+          .sort(function(a, b) {
+            const scoreA = a.maxRisk * 0.6 + a.events.length * 8 + a.abnormalCount * 6;
+            const scoreB = b.maxRisk * 0.6 + b.events.length * 8 + b.abnormalCount * 6;
+            return scoreB - scoreA;
+          }).slice(0, 16);
+
+        el.innerHTML = list.map(function(p) {
+          const isFlagged = !!flaggedEntities[p.personId];
+          const clothesArr = Array.from(p.clothes);
+          const avg = (p.sumRisk / p.events.length).toFixed(1);
+          const riskCls = p.maxRisk >= 70 ? 'chip-high' : (p.maxRisk >= 45 ? 'chip-mid' : 'chip-low');
+          return '<div class="anomaly-item">' +
+            '<div class="item-top">' +
+              '<div><strong class="mono" style="color:var(--primary);">' + p.personId + '</strong> · <span class="chip chip-neutral">出現 ' + p.events.length + ' 次</span> <span class="chip ' + riskCls + '">最高風險 ' + p.maxRisk + '</span></div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<button type="button" class="btn btn-sm ' + (isFlagged ? 'btn-active' : '') + '" onclick="toggleFlag(\'' + p.personId + '\')">' + (isFlagged ? '已列管' : '標記列管') + '</button>' +
+                '<button type="button" class="btn btn-sm" onclick="filterBySearch(\'' + p.personId + '\')">篩選事件</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="item-meta">' +
+              '<span>平均風險 <strong class="mono">' + avg + '</strong></span> · ' +
+              '<span>異常行為 <strong class="mono">' + p.abnormalCount + '</strong> 次</span> · ' +
+              '<span>換裝/衣著數 <strong class="mono">' + clothesArr.length + '</strong> (' + clothesArr.join('、') + ')</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      } else {
+        const list = Object.values(PLATE_MAP)
+          .filter(function(p) { return p.events.length >= 2 || p.maxRisk >= 70; })
+          .sort(function(a, b) {
+            const scoreA = a.maxRisk * 0.6 + a.events.length * 8 + a.types.size * 10;
+            const scoreB = b.maxRisk * 0.6 + b.events.length * 8 + b.types.size * 10;
+            return scoreB - scoreA;
+          }).slice(0, 16);
+
+        el.innerHTML = list.map(function(p) {
+          const isFlagged = !!flaggedEntities[p.plate];
+          const avg = (p.sumRisk / p.events.length).toFixed(1);
+          const riskCls = p.maxRisk >= 70 ? 'chip-high' : (p.maxRisk >= 45 ? 'chip-mid' : 'chip-low');
+          return '<div class="anomaly-item">' +
+            '<div class="item-top">' +
+              '<div><strong class="mono" style="color:var(--primary);">' + p.plate + '</strong> · <span class="chip chip-neutral">出現 ' + p.events.length + ' 次</span> <span class="chip ' + riskCls + '">最高風險 ' + p.maxRisk + '</span>' + (p.types.size >= 2 ? ' <span class="chip chip-coral">跨' + p.types.size + '車種</span>' : '') + '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<button type="button" class="btn btn-sm ' + (isFlagged ? 'btn-active' : '') + '" onclick="toggleFlag(\'' + p.plate + '\')">' + (isFlagged ? '已列管' : '標記列管') + '</button>' +
+                '<button type="button" class="btn btn-sm" onclick="filterBySearch(\'' + p.plate + '\')">篩選事件</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="item-meta">' +
+              '<span>平均風險 <strong class="mono">' + avg + '</strong></span> · ' +
+              '<span>車種：' + Array.from(p.types).join('、') + '</span> · ' +
+              '<span>出沒點位：' + Array.from(p.cams).join(', ') + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    function toggleFlag(entityId) {
+      flaggedEntities[entityId] = !flaggedEntities[entityId];
+      renderKPIs();
+      renderCrossPlateList();
+      renderRecurringTargets();
+      renderEventsTable();
+      persistState();
+      showBanner((flaggedEntities[entityId] ? '已將對象 ' : '已解除對象 ') + entityId + (flaggedEntities[entityId] ? ' 加入高風險列管清單。' : ' 之列管標記。'));
+    }
+
+    function filterBySearch(term) {
+      const inp = document.getElementById('filter-search');
+      if (inp) inp.value = term;
+      applyFilters();
+      const tbl = document.getElementById('sec-explorer');
+      if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* --- Section 5: Spatial Schematic SVG --- */
+    function renderSpatialSchematic(filteredEvents) {
+      const svg = document.getElementById('spatial-svg');
+      if (!svg) return;
+
+      const minLat = 24.9818, maxLat = 24.9893;
+      const minLng = 121.3388, maxLng = 121.3466;
+      const W = 420, H = 300, pad = 28;
+
+      function projX(lng) { return pad + ((lng - minLng) / (maxLng - minLng)) * (W - 2 * pad); }
+      function projY(lat) { return H - pad - ((lat - minLat) / (maxLat - minLat)) * (H - 2 * pad); }
+
+      /* Grid lines */
+      let out = '<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="var(--outline-variant)" stroke-width="0.7"/></pattern></defs>';
+      out += '<rect width="' + W + '" height="' + H + '" fill="var(--background)"/>';
+      out += '<rect width="' + W + '" height="' + H + '" fill="url(#grid)"/>';
+
+      /* Aggregate cameras */
+      const camAgg = {};
+      EVENTS.forEach(function(e) {
+        if (!camAgg[e.cam]) camAgg[e.cam] = { cam: e.cam, location: e.location, zone: e.zone, lats: [], lngs: [], total: 0, high: 0 };
+        camAgg[e.cam].lats.push(e.lat);
+        camAgg[e.cam].lngs.push(e.lng);
+        camAgg[e.cam].total++;
+        if (e.riskLevel === '高風險') camAgg[e.cam].high++;
+      });
+
+      const activeCamFilter = document.getElementById('filter-cam') ? document.getElementById('filter-cam').value : '';
+
+      /* Plot individual event dots from filtered set */
+      filteredEvents.forEach(function(e) {
+        const cx = projX(e.lng).toFixed(1);
+        const cy = projY(e.lat).toFixed(1);
+        const col = e.riskLevel === '高風險' ? 'var(--error)' : (e.riskLevel === '中風險' ? 'var(--warning)' : 'var(--primary)');
+        const isSel = e.id === selectedEventId;
+        out += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (isSel ? 5.5 : 3) + '" fill="' + col + '" fill-opacity="' + (isSel ? 1 : 0.65) + '" stroke="' + (isSel ? 'var(--on-surface)' : 'none') + '" stroke-width="1.5" style="cursor:pointer;" onclick="selectEvent(\'' + e.id + '\')"><title>' + e.id + ' (' + e.behavior + ', 風險 ' + e.riskScore + ')</title></circle>';
+      });
+
+      /* Plot camera centroids & rings with edge-safe label placement */
+      Object.values(camAgg).forEach(function(c) {
+        const avgLat = c.lats.reduce(function(a, b) { return a + b; }, 0) / c.lats.length;
+        const avgLng = c.lngs.reduce(function(a, b) { return a + b; }, 0) / c.lngs.length;
+        const cx = projX(avgLng);
+        const cy = projY(avgLat);
+        const isCamSel = activeCamFilter === c.cam;
+        const ringR = 14 + c.high * 3;
+        const boxW = 114;
+        const bx = cx > 265 ? cx - boxW - 10 : cx + 10;
+        const by = cy < 36 ? cy + 8 : cy - 18;
+        out += '<g style="cursor:pointer;" tabindex="0" role="button" aria-label="篩選攝影機 ' + c.cam + ' ' + c.location + '" onclick="toggleCamFilter(\'' + c.cam + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleCamFilter(\'' + c.cam + '\');}">';
+        out += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + ringR + '" fill="none" stroke="' + (isCamSel ? 'var(--primary)' : 'var(--outline)') + '" stroke-width="' + (isCamSel ? 2 : 1) + '" stroke-dasharray="3 2"/>';
+        out += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + boxW + '" height="28" rx="4" fill="var(--surface-container)" fill-opacity="0.94" stroke="' + (isCamSel ? 'var(--primary)' : 'var(--outline)') + '" stroke-width="1"/>';
+        out += '<text x="' + (bx + 6).toFixed(1) + '" y="' + (by + 12).toFixed(1) + '" fill="var(--on-surface)" font-size="9.5" font-family="Geist Mono, Noto Sans TC">' + c.cam + ' (' + c.total + '筆/高' + c.high + ')</text>';
+        out += '<text x="' + (bx + 6).toFixed(1) + '" y="' + (by + 23).toFixed(1) + '" fill="var(--on-surface-variant)" font-size="8.5" font-family="Noto Sans TC">' + c.location + '</text>';
+        out += '</g>';
+      });
+
+      /* Scale bar (~200 m at 25°N: ~0.00198 deg lng) */
+      const scalePx = (0.00198 / (maxLng - minLng)) * (W - 2 * pad);
+      out += '<g transform="translate(18, 278)">';
+      out += '<line x1="0" y1="0" x2="' + scalePx.toFixed(1) + '" y2="0" stroke="var(--on-surface-variant)" stroke-width="1.5"/>';
+      out += '<line x1="0" y1="-3" x2="0" y2="3" stroke="var(--on-surface-variant)" stroke-width="1.5"/>';
+      out += '<line x1="' + scalePx.toFixed(1) + '" y1="-3" x2="' + scalePx.toFixed(1) + '" y2="3" stroke="var(--on-surface-variant)" stroke-width="1.5"/>';
+      out += '<text x="' + (scalePx + 6).toFixed(1) + '" y="3" fill="var(--on-surface-variant)" font-size="9.5" font-family="Geist Mono">約 200 公尺（實測經緯度投影）</text>';
+      out += '</g>';
+
+      svg.innerHTML = out;
+    }
+
+    function toggleCamFilter(camId) {
+      const sel = document.getElementById('filter-cam');
+      if (!sel) return;
+      sel.value = (sel.value === camId) ? '' : camId;
+      applyFilters();
+    }
+
+    /* --- Table Filtering, Sorting & Inspector --- */
+    function getFilteredEvents() {
+      const q = (document.getElementById('filter-search')?.value || '').trim().toUpperCase();
+      const risk = document.getElementById('filter-risk')?.value || '';
+      const cam = document.getElementById('filter-cam')?.value || '';
+      const beh = document.getElementById('filter-behavior')?.value || '';
+      const spec = document.getElementById('filter-special')?.value || '';
+
+      return EVENTS.filter(function(e) {
+        if (q) {
+          const hay = (e.id + ' ' + e.personId + ' ' + e.plate + ' ' + e.clothing + ' ' + e.vehicleType + ' ' + e.location).toUpperCase();
+          if (hay.indexOf(q) < 0) return false;
+        }
+        if (risk && e.riskLevel !== risk) return false;
+        if (cam && e.cam !== cam) return false;
+        if (beh && e.behavior !== beh) return false;
+        if (spec === 'anomaly' && !e.isUnsupervisedOutlier) return false;
+        if (spec === 'crossplate' && !CROSS_PLATE_SET.has(e.plate)) return false;
+        if (spec === 'manual' && e.auditStatus.indexOf('低信心') < 0) return false;
+        if (spec === 'flagged' && !flaggedEntities[e.personId] && !flaggedEntities[e.plate]) return false;
+        return true;
+      }).sort(function(a, b) {
+        let va = a[sortCol], vb = b[sortCol];
+        if (typeof va === 'number' && typeof vb === 'number') {
+          return sortAsc ? va - vb : vb - va;
+        }
+        return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+      });
+    }
+
+    function sortTable(col) {
+      if (sortCol === col) sortAsc = !sortAsc;
+      else { sortCol = col; sortAsc = false; }
+      renderEventsTable();
+    }
+
+    function clearAllTableFilters() {
+      ['filter-search', 'filter-risk', 'filter-cam', 'filter-behavior', 'filter-special'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      renderEventsTable();
+    }
+
+    function renderEventsTable() {
+      const tbody = document.getElementById('events-tbody');
+      const countChip = document.getElementById('filter-result-chip');
+      if (!tbody) return;
+      const rows = getFilteredEvents();
+      if (countChip) countChip.textContent = '顯示 ' + rows.length + ' / ' + EVENTS.length + ' 筆';
+      renderSpatialSchematic(rows);
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:var(--space-lg); color:var(--on-surface-variant);">無符合條件之事件，請點擊「清除全部篩選」重新檢視。</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function(e) {
+        const sel = e.id === selectedEventId ? 'is-selected' : '';
+        const riskCls = e.riskLevel === '高風險' ? 'chip-high' : (e.riskLevel === '中風險' ? 'chip-mid' : 'chip-low');
+        const isCross = CROSS_PLATE_SET.has(e.plate);
+        const isFlag = flaggedEntities[e.personId] || flaggedEntities[e.plate];
+        const decision = auditDecisions[e.id] || '';
+        const auditLabel = decision ? '<span class="chip chip-cyan">' + decision + '</span>' :
+          (e.auditStatus.indexOf('低信心') >= 0 ? '<span class="chip chip-mid">低信心覆核</span>' : '<span style="color:var(--on-surface-variant); font-size:0.75rem;">自動通過</span>');
+
+        return '<tr class="' + sel + '" onclick="selectEvent(\'' + e.id + '\')">' +
+          '<td class="mono"><strong>' + e.id + '</strong>' + (isFlag ? ' ★' : '') + '</td>' +
+          '<td class="mono">' + e.timestamp.slice(5, 16) + '</td>' +
+          '<td><span class="mono">' + e.cam + '</span> <span style="color:var(--on-surface-variant);">' + e.zone + '</span></td>' +
+          '<td class="mono">' + e.personId + '</td>' +
+          '<td><span class="mono">' + e.plate + '</span> <span style="color:var(--on-surface-variant);">(' + e.vehicleType + ')</span>' + (isCross ? ' <span class="chip chip-coral">跨車種</span>' : '') + '</td>' +
+          '<td>' + e.behavior + '</td>' +
+          '<td class="num mono">' + e.dwell + '</td>' +
+          '<td class="num"><span class="chip ' + riskCls + '">' + e.riskScore + '</span></td>' +
+          '<td class="num mono" style="color:' + (e.anomScore >= 55 ? 'var(--warning)' : 'var(--on-surface-variant)') + ';">' + e.anomScore + '</td>' +
+          '<td>' + auditLabel + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function selectEvent(evtId) {
+      selectedEventId = evtId;
+      renderEventsTable();
+      renderAnomalyList();
+      renderInspector();
+      persistState();
+    }
+
+    function renderInspector() {
+      const e = EVENTS.find(function(x) { return x.id === selectedEventId; }) || EVENTS[0];
+      if (!e) return;
+
+      const titleEl = document.getElementById('insp-title');
+      const badgesEl = document.getElementById('insp-badges');
+      const kvEl = document.getElementById('insp-kv');
+      const reasonsEl = document.getElementById('insp-reasons');
+
+      if (titleEl) titleEl.textContent = e.id + ' · ' + e.location + ' (' + e.cam + ')';
+      if (badgesEl) {
+        const riskCls = e.riskLevel === '高風險' ? 'chip-high' : (e.riskLevel === '中風險' ? 'chip-mid' : 'chip-low');
+        badgesEl.innerHTML =
+          '<span class="chip ' + riskCls + '">' + e.riskLevel + ' ' + e.riskScore + '分</span>' +
+          '<span class="chip chip-cyan">模型預測 ' + e.predRisk + '分</span>' +
+          '<span class="chip chip-coral">異常度 ' + e.anomScore + '</span>';
+      }
+
+      if (kvEl) {
+        const pCount = PERSON_MAP[e.personId] ? PERSON_MAP[e.personId].events.length : 1;
+        const vInfo = PLATE_MAP[e.plate];
+        const items = [
+          { k: '時間戳記 / 天候', v: e.timestamp + ' (' + e.weather + ')' },
+          { k: '照明 / 場域', v: e.lighting + ' · ' + e.zone },
+          { k: '人型 ID / 衣著', v: e.personId + ' (累計' + pCount + '次) · ' + e.clothing },
+          { k: '車號 / 車種', v: e.plate + ' · ' + e.vehicleType + ' (跨' + (vInfo ? vInfo.types.size : 1) + '車種)' },
+          { k: '偵測行為 / 停留', v: e.behavior + ' · ' + e.dwell + ' 秒' },
+          { k: '辨識信心 (人/車)', v: (e.personConf * 100).toFixed(1) + '% / ' + (e.plateConf * 100).toFixed(1) + '%' }
+        ];
+        kvEl.innerHTML = items.map(function(i) {
+          return '<div class="kv-box"><div class="k">' + i.k + '</div><div class="v">' + i.v + '</div></div>';
+        }).join('');
+      }
+
+      if (reasonsEl) {
+        const rText = e.anomReasons.length ? e.anomReasons.join('；') : '未偵測到特殊邏輯或跨車種衝突。';
+        const curDecision = auditDecisions[e.id] || e.auditStatus;
+        reasonsEl.innerHTML = '<div class="kv-box" style="border-color:var(--outline);">' +
+          '<div class="k">異常判讀與模型殘差診斷（實測 − 預測 = ' + (e.residual >= 0 ? '+' : '') + e.residual + ' 分）｜目前狀態：' + curDecision + '</div>' +
+          '<div class="v" style="font-weight:500; color:var(--warning); margin-top:4px;">' + rText + '</div>' +
+        '</div>';
+      }
+
+      ['確認高風險列管', '持續觀察', '排除誤報'].forEach(function(label, idx) {
+        const ids = ['btn-audit-confirm', 'btn-audit-review', 'btn-audit-clear'];
+        const btn = document.getElementById(ids[idx]);
+        if (btn) btn.classList.toggle('btn-active', auditDecisions[e.id] === label);
+      });
+    }
+
+    function setAuditDecision(decision) {
+      auditDecisions[selectedEventId] = decision;
+      renderInspector();
+      renderEventsTable();
+      persistState();
+      showBanner('已更新 ' + selectedEventId + ' 之人工研判處置為：「' + decision + '」。');
+    }
+
+    /* --- Export & Reset --- */
+    function exportAnalysisCsv() {
+      const headers = ['事件編號', '時間戳記', '攝影機ID', '地點', '人型ID', '車號', '車種', '跨車種數', '偵測行為', '停留秒數', '實測風險分數', '模型預測分數', '非監督異常指數', '異常原因', '稽核與人工處置'];
+      const lines = [headers.join(',')];
+      EVENTS.forEach(function(e) {
+        const vTypes = PLATE_MAP[e.plate] ? PLATE_MAP[e.plate].types.size : 1;
+        const dec = auditDecisions[e.id] || e.auditStatus;
+        const row = [
+          e.id, e.timestamp, e.cam, e.location, e.personId, e.plate, e.vehicleType,
+          vTypes, e.behavior, e.dwell, e.riskScore, e.predRisk, e.anomScore,
+          '"' + (e.anomReasons.join(';') || '常態') + '"', '"' + dec + '"'
+        ];
+        lines.push(row.join(','));
+      });
+      const csvStr = '\uFEFF' + lines.join('\n');
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvStr,
+          contentType: 'text/csv',
+          encoding: 'UTF-8',
+          filename: 'AI人車風險與異常分析結果.csv'
+        });
+      } else {
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'AI人車風險與異常分析結果.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      showBanner('已匯出包含模型預測與異常指數之 100 筆完整研判 CSV。');
+    }
+
+    function handleResetState(btn) {
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = '再點一次確認重置';
+        setTimeout(function() {
+          if (btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = '重置標記與篩選';
+          }
+        }, 3500);
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = '重置標記與篩選';
+      flaggedEntities = {};
+      auditDecisions = {};
+      clearAllTableFilters();
+      renderKPIs();
+      renderCrossPlateList();
+      renderRecurringTargets();
+      renderInspector();
+      persistState();
+      showBanner('已重置所有列管標記、人工處置與篩選條件。');
+    }
+
+    /* --- Initialization --- */
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved) {
+            if (saved.selectedEventId) selectedEventId = saved.selectedEventId;
+            if (saved.anomalyViewFilter) anomalyViewFilter = saved.anomalyViewFilter;
+            if (saved.targetMode) targetMode = saved.targetMode;
+            if (saved.flaggedEntities) flaggedEntities = saved.flaggedEntities;
+            if (saved.auditDecisions) auditDecisions = saved.auditDecisions;
+          }
+        } catch (err) {
+          /* Ignore state restore error */
+        }
+      }
+
+      renderKPIs();
+      renderFactorChart();
+      loadEventIntoSimulator(selectedEventId);
+      setAnomalyViewFilter(anomalyViewFilter);
+      setTargetMode(targetMode);
+      renderCrossPlateList();
+      renderEventsTable();
+      renderInspector();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
